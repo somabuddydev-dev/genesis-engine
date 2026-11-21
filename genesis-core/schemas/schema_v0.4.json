@@ -1,0 +1,130 @@
+
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Genesis Engine Scene Format",
+  "version": "0.4",
+  "type": "object",
+  "required": ["schema_version", "scene"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "scene": {
+      "type": "object",
+      "required": ["name", "objects"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "prompt": { "type": "string" },
+        "objects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/sceneObject" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "vector3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "positiveScale": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "color3": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "sceneObject": {
+      "type": "object",
+      "required": ["id", "type", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "type": {
+          "enum": ["ground", "building", "vehicle", "prop", "light"]
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^assets/models/.*\\.glb$"
+        },
+        "position": { "$ref": "#/definitions/vector3" },
+        "rotation": { "$ref": "#/definitions/vector3" },
+        "scale": { "$ref": "#/definitions/positiveScale" },
+        "prompt": { "type": "string" },
+        "light_type": {
+          "enum": ["directional", "point"]
+        },
+        "color": { "$ref": "#/definitions/color3" },
+        "intensity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "direction": { "$ref": "#/definitions/vector3" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "const": "light" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["light_type", "color", "intensity"],
+            "not": { "required": ["model"] }
+          },
+          "else": {
+            "required": ["model"],
+            "not": {
+              "anyOf": [
+                { "required": ["light_type"] },
+                { "required": ["color"] },
+                { "required": ["intensity"] },
+                { "required": ["direction"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": { "const": "light" },
+              "light_type": { "const": "directional" }
+            },
+            "required": ["type", "light_type"]
+          },
+          "then": { "required": ["direction"] }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": { "const": "light" },
+              "light_type": { "const": "point" }
+            },
+            "required": ["type", "light_type"]
+          },
+          "then": {
+            "properties": { "direction": false }
+          }
+        }
+      ]
+    }
+  }
+}
