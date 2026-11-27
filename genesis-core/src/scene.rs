@@ -51,11 +51,23 @@ pub struct SceneObject {
     #[serde(default)]
     pub model: Option<String>,
 
+    /// World-space position [x, y, z], in scene units.
     pub position: [f32; 3],
 
+    /// Rotation as Euler angles [x, y, z], applied in XYZ order.
+    ///
+    /// Per the Genesis Engine v0.4 specification, these values
+    /// are in DEGREES, not radians.
+    ///
+    /// Convert degrees to radians before using trigonometric
+    /// functions or quaternion constructors that expect radians.
     #[serde(default = "default_rotation")]
     pub rotation: [f32; 3],
 
+    /// Non-uniform scale [x, y, z].
+    ///
+    /// Each component must be strictly positive, as enforced
+    /// by the JSON schema and semantic validation.
     #[serde(default = "default_scale")]
     pub scale: [f32; 3],
 
@@ -71,6 +83,15 @@ pub struct SceneObject {
     #[serde(default)]
     pub intensity: Option<f32>,
 
+    /// For a directional light, the direction the light travels in.
+    ///
+    /// Semantic validation normalizes this vector to unit length
+    /// in place. Therefore, the SceneObject returned from
+    /// validate_scene_json may contain a normalized direction
+    /// different from the original JSON value.
+    ///
+    /// Preserve the original JSON separately if exact input
+    /// round-tripping or prompt/data traceability is required.
     #[serde(default)]
     pub direction: Option<[f32; 3]>,
 }

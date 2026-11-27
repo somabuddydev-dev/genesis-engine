@@ -15,11 +15,18 @@
       "required": ["name", "objects"],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "prompt": { "type": "string" },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt": {
+          "type": "string"
+        },
         "objects": {
           "type": "array",
-          "items": { "$ref": "#/definitions/sceneObject" }
+          "items": {
+            "$ref": "#/definitions/sceneObject"
+          }
         }
       }
     }
@@ -27,12 +34,16 @@
   "definitions": {
     "vector3": {
       "type": "array",
-      "items": { "type": "number" },
+      "description": "A 3-component [x, y, z] vector in scene units.",
+      "items": {
+        "type": "number"
+      },
       "minItems": 3,
       "maxItems": 3
     },
     "positiveScale": {
       "type": "array",
+      "description": "A 3-component [x, y, z] non-uniform scale. Each component must be strictly greater than zero.",
       "items": {
         "type": "number",
         "exclusiveMinimum": 0
@@ -66,38 +77,67 @@
           "type": "string",
           "pattern": "^assets/models/.*\\.glb$"
         },
-        "position": { "$ref": "#/definitions/vector3" },
-        "rotation": { "$ref": "#/definitions/vector3" },
-        "scale": { "$ref": "#/definitions/positiveScale" },
-        "prompt": { "type": "string" },
+        "position": {
+          "$ref": "#/definitions/vector3",
+          "description": "World-space position [x, y, z], in scene units."
+        },
+        "rotation": {
+          "$ref": "#/definitions/vector3",
+          "description": "Euler rotation [x, y, z], applied in XYZ order, in DEGREES (not radians). This is an established Genesis Engine v0.4 convention; see examples/scenes/harbor_outpost.json for worked values."
+        },
+        "scale": {
+          "$ref": "#/definitions/positiveScale",
+          "description": "Non-uniform scale [x, y, z]. Defaults to [1.0, 1.0, 1.0] when omitted."
+        },
+        "prompt": {
+          "type": "string"
+        },
         "light_type": {
           "enum": ["directional", "point"]
         },
-        "color": { "$ref": "#/definitions/color3" },
+        "color": {
+          "$ref": "#/definitions/color3"
+        },
         "intensity": {
           "type": "number",
           "minimum": 0
         },
-        "direction": { "$ref": "#/definitions/vector3" }
+        "direction": {
+          "$ref": "#/definitions/vector3"
+        }
       },
       "allOf": [
         {
           "if": {
-            "properties": { "type": { "const": "light" } },
+            "properties": {
+              "type": {
+                "const": "light"
+              }
+            },
             "required": ["type"]
           },
           "then": {
             "required": ["light_type", "color", "intensity"],
-            "not": { "required": ["model"] }
+            "not": {
+              "required": ["model"]
+            }
           },
           "else": {
             "required": ["model"],
             "not": {
               "anyOf": [
-                { "required": ["light_type"] },
-                { "required": ["color"] },
-                { "required": ["intensity"] },
-                { "required": ["direction"] }
+                {
+                  "required": ["light_type"]
+                },
+                {
+                  "required": ["color"]
+                },
+                {
+                  "required": ["intensity"]
+                },
+                {
+                  "required": ["direction"]
+                }
               ]
             }
           }
@@ -105,23 +145,35 @@
         {
           "if": {
             "properties": {
-              "type": { "const": "light" },
-              "light_type": { "const": "directional" }
-            },
-            "required": ["type", "light_type"]
-          },
-          "then": { "required": ["direction"] }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": { "const": "light" },
-              "light_type": { "const": "point" }
+              "type": {
+                "const": "light"
+              },
+              "light_type": {
+                "const": "directional"
+              }
             },
             "required": ["type", "light_type"]
           },
           "then": {
-            "properties": { "direction": false }
+            "required": ["direction"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "light"
+              },
+              "light_type": {
+                "const": "point"
+              }
+            },
+            "required": ["type", "light_type"]
+          },
+          "then": {
+            "properties": {
+              "direction": false
+            }
           }
         }
       ]
