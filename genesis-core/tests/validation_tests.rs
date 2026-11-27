@@ -25,6 +25,16 @@ fn accepts_valid_scene() {
 }
 
 #[test]
+fn accepts_harbor_outpost_example() {
+    let scene = include_str!("../examples/scenes/harbor_outpost.json");
+
+    let report = validate_scene_json(scene).unwrap();
+
+    assert_eq!(report.scene.schema_version, "0.4");
+    assert_eq!(report.scene.scene.objects.len(), 6);
+}
+
+#[test]
 fn rejects_duplicate_object_ids() {
     let scene = r#"
     {
@@ -246,4 +256,30 @@ fn validates_light_without_model_asset() {
         validate_scene_with_assets(scene, project.path()).unwrap();
 
     assert!(report.resolved_assets.is_empty());
+}
+
+#[test]
+fn rejects_point_light_with_direction() {
+    let scene = r#"
+    {
+        "schema_version": "0.4",
+        "scene": {
+            "name": "Invalid Point Light",
+            "objects": [
+                {
+                    "id": "lamp",
+                    "type": "light",
+                    "light_type": "point",
+                    "color": [1.0, 1.0, 1.0],
+                    "intensity": 1.0,
+                    "direction": [0.0, -1.0, 0.0],
+                    "position": [0.0, 5.0, 0.0]
+                }
+            ]
+        }
+    }
+    "#;
+
+    let result = validate_scene_json(scene);
+    assert!(result.is_err());
 }
