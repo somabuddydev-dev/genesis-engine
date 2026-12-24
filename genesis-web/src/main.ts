@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 type SceneObject = {
   id: string; type: 'ground'|'building'|'vehicle'|'prop'|'light';
   model?: string; position: [number,number,number]; rotation?: [number,number,number];
-  scale?: [number,number,number]; prompt?: string;
+  scale?: [number,number,number]; prompt?: string; light_type?: 'directional'|'point'; color?: [number,number,number]; intensity?: number; direction?: [number,number,number];
 };
 type SceneFile = { schema_version: string; scene: { name: string; prompt?: string; objects: SceneObject[] } };
 
@@ -18,7 +19,7 @@ const initial: SceneFile = {
     {id:'watchtower_01',type:'building',model:'assets/models/watchtower.glb',position:[-7,0,-3],scale:[2,8,2]},
     {id:'utility_cart_01',type:'vehicle',model:'assets/models/utility_cart.glb',position:[4,0.55,-4],rotation:[0,25,0],scale:[1.5,1,2]},
     {id:'supply_crates_01',type:'prop',model:'assets/models/supply_crates.glb',position:[0.5,0.7,4],scale:[2,1.4,1.2]},
-    {id:'sun',type:'light',position:[0,10,0],rotation:[-35,-25,0],scale:[1,1,1]}
+    {id:'sun',type:'light',light_type:'directional',color:[1,0.92,0.78],intensity:2, direction:[-0.5,-1,-0.25],position:[0,10,0],rotation:[-35,-25,0],scale:[1,1,1]}
   ]}
 };
 
@@ -223,6 +224,6 @@ $('#cameraReset').addEventListener('click',()=>{camera.position.set(19,15,22);or
 $('#focusBtn').addEventListener('click',()=>{if(selected){orbit.target.copy(selected.position);orbit.update();}});
 $('#resetTransform').addEventListener('click',()=>{if(!selected)return;const id=String(selected.userData.sceneId);const item=sceneFile.scene.objects.find(o=>o.id===id);if(!item)return;item.position=[0,0,0];item.rotation=[0,0,0];item.scale=[1,1,1];selected.position.set(0,0,0);selected.rotation.set(0,0,0);selected.scale.set(1,1,1);drawInspector();});
 $('#importModel').addEventListener('click',()=>$('#modelInput').click());
-$('#modelInput').addEventListener('change',e=>{const files=(e.target as HTMLInputElement).files;if(!files)return;for(const f of files){modelFiles.set(f.name,f);const tile=document.createElement('div');tile.className='asset-tile';tile.innerHTML=`<div class="asset-thumb model-thumb">◇</div><b>${f.name}</b><small>GLB · Local session</small>`;$('#assetGrid').append(tile);}});
+$('#modelInput').addEventListener('change',e=>{const files=(e.target as HTMLInputElement).files;if(!files)return;const loader=new GLTFLoader();for(const f of files){modelFiles.set(f.name,f);const id=f.name.replace(/\\.glb$/i,'').toLowerCase().replace(/[^a-z0-9_]/g,'_')||'imported_model';const unique=(()=>{let candidate=id,n=1;while(sceneFile.scene.objects.some(o=>o.id===candidate))candidate=`${id}_${n++}`;return candidate;})();const tile=document.createElement('div');tile.className='asset-tile';tile.innerHTML=`<div class="asset-thumb model-thumb">◇</div><b>${f.name}</b><small>GLB · Local session</small>`;$('#assetGrid').append(tile);f.arrayBuffer().then(buffer=>loader.parse(buffer,'',gltf=>{const item:SceneObject={id:unique,type:'prop',model:`assets/models/${f.name}`,position:[0,0,0],rotation:[0,0,0],scale:[1,1,1]};const model=gltf.scene;model.name=unique;model.userData.sceneId=unique;model.userData.sceneType='prop';model.position.set(0,0,0);model.traverse(o=>{if((o as THREE.Mesh).isMesh){o.castShadow=true;o.receiveShadow=true;}});world.add(model);sceneFile.scene.objects.push(item);objectMap.set(unique,model);selectObject(model);},error=>alert(`Could not load ${f.name}: ${String(error)}`))).catch(error=>alert(`Could not read ${f.name}: ${String(error)}`));}});
 window.addEventListener('keydown',e=>{if((e.target as HTMLElement).tagName==='INPUT')return;const key=e.key.toLowerCase();if(key==='q')transform.detach();if(key==='w')transform.setMode('translate');if(key==='e')transform.setMode('rotate');if(key==='r')transform.setMode('scale');if(key==='delete'&&selected){const id=String(selected.userData.sceneId);sceneFile.scene.objects=sceneFile.scene.objects.filter(o=>o.id!==id);world.remove(selected);objectMap.delete(id);selectObject(null);}});
 renderScene();
